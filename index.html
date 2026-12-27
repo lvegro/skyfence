@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- This file says WHAT is on the page. style.css says how it looks. app.js says what it does. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>skyfence</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>skyfence</h1>
+
+  <!-- app.js finds each element by its id. -->
+  <button id="start">Start</button>
+  <p id="message"></p>
+
+  <video id="camera" playsinline muted hidden></video>
+  <pre id="live" hidden></pre>
+  <button id="take" hidden>Take picture</button>
+
+  <section id="result" hidden>
+    <h2>Your picture</h2>
+    <canvas id="photo"></canvas>
+    <pre id="saved"></pre>
+    <button id="savePhoto">Save picture (.jpg)</button>
+    <button id="saveData">Save data (.csv)</button>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

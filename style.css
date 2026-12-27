@@ -1,0 +1,34 @@
+/* This file says how the page LOOKS. Change a colour here and load the page again. */
+
+body {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 16px;
+  background: #10131a;
+  color: #f1ead9;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+h1 { margin: 0 0 16px; font-size: 24px; font-weight: 500; }
+h2 { margin: 32px 0 8px; font-size: 18px; font-weight: 500; }
+
+/* The camera image and the picture fill the width of the page. */
+video, canvas { display: block; width: 100%; }
+
+button {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #ffb454;
+  color: #1b1204;
+  font: inherit;
+  font-weight: 600;
+}
+
+pre { font-size: 14px; white-space: pre-wrap; }
+
+/* Elements with "hidden" in index.html stay hidden until app.js shows them. */
+[hidden] { display: none; }
