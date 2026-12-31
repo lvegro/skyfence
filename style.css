@@ -31,6 +31,12 @@ button {
   font-weight: 600;
 }
 
+label { display: block; margin: 12px 0; }
+
+/* A slider is as wide as the page. */
+input[type=range] { display: block; width: 100%; height: 32px; accent-color: #ffb454; }
+input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; accent-color: #ffb454; }
+
 pre { font-size: 14px; white-space: pre-wrap; }
 
 /* Elements with "hidden" in index.html stay hidden until app.js shows them. */

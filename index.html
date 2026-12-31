@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- This file says WHAT is on the page. style.css says how it looks. app.js says what it does. -->
+<!-- This file says WHAT is on the page. style.css says how it looks. The .js files say what it does. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -22,11 +22,33 @@
   <section id="result" hidden>
     <h2>Your picture</h2>
     <canvas id="photo"></canvas>
+    <p id="skyMessage"></p>
+
+    <label><input id="showNight" type="checkbox" checked> Show the night sky</label>
+    <label><input id="names" type="checkbox"> Show the names of the bright stars</label>
+
+    <!-- Each slider has a smallest value (min), a largest value (max) and a start value. -->
+    <label>Sky tolerance: <output id="toleranceValue"></output>
+      <input id="tolerance" type="range" min="5" max="80" value="30"></label>
+    <label>Number of stars (magnitude): <output id="limitValue"></output>
+      <input id="limit" type="range" min="2" max="8" step="0.5" value="7"></label>
+    <label>Turn the camera left or right (degrees): <output id="turnValue"></output>
+      <input id="turn" type="range" min="-45" max="45" step="0.5" value="0"></label>
+    <label>Turn the camera down or up (degrees): <output id="liftValue"></output>
+      <input id="lift" type="range" min="-20" max="20" step="0.5" value="0"></label>
+    <label>Angle of the camera lens (degrees): <output id="cameraAngleValue"></output>
+      <input id="cameraAngle" type="range" min="40" max="100" value="66"></label>
+
     <pre id="saved"></pre>
     <button id="savePhoto">Save picture (.jpg)</button>
     <button id="saveData">Save data (.csv)</button>
   </section>
 
+  <!-- The browser reads these files from top to bottom. app.js uses the others. -->
+  <script src="vendor/astronomy.js"></script>
+  <script src="vendor/geomagnetism.js"></script>
+  <script src="sky.js"></script>
+  <script src="stars.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
