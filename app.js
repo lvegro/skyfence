@@ -1,9 +1,10 @@
-// This file says what the page DOES. It has five parts:
+// This file says what the page DOES. It has six parts:
 //   1. Start      ask for the camera, the location and the sensors
 //   2. Data       keep the newest values from the phone
 //   3. Angles     change the phone angles into camera tilt and direction
 //   4. Picture    copy one camera image and the values of that moment
-//   5. Save       write the picture and the values to files
+//   5. Night sky  find the sky (sky.js) and put the real stars in it (stars.js)
+//   6. Save       write the picture and the values to files
 
 // Get an element of index.html by its id.
 function get(id) {
@@ -21,6 +22,7 @@ const data = {
   alpha: null,             // the three angles that the phone gives us, in degrees
   beta: null,
   gamma: null,
+  screen_angle: 0,         // 0 = phone upright, 90 or 270 = phone sideways
 };
 
 // A copy of the values at the moment of the picture.
@@ -77,6 +79,7 @@ function newOrientation(event) {
   data.alpha = event.alpha;
   data.beta = event.beta;
   data.gamma = event.gamma;
+  data.screen_angle = screen.orientation.angle;
 
   const camera = cameraAngles(event.alpha, event.beta, event.gamma);
   data.camera_tilt = camera.tilt;
@@ -137,20 +140,105 @@ get('take').onclick = function () {
   data.time = new Date().toISOString(); // UTC time
   photoData = { ...data };
 
-  // Draw the current camera image on the canvas.
+  // Draw the current camera image on the canvas, and keep its pixels.
   const camera = get('camera');
   const photo = get('photo');
   photo.width = camera.videoWidth;
   photo.height = camera.videoHeight;
-  photo.getContext('2d').drawImage(camera, 0, 0);
+  const pen = photo.getContext('2d', { willReadFrequently: true });
+  pen.drawImage(camera, 0, 0);
+  picture = pen.getImageData(0, 0, photo.width, photo.height);
 
   get('saved').textContent = 'Time (UTC):       ' + photoData.time + '\n' + describe(photoData);
   get('result').hidden = false;
   get('result').scrollIntoView({ behavior: 'smooth' });
+
+  // Each picture starts with all areas open and no correction.
+  closed = new Uint8Array(photo.width * photo.height);
+  get('turn').value = 0;
+  get('lift').value = 0;
+  newSky();
 };
 
 
-// ---------- 5. Save ----------
+// ---------- 5. Night sky ----------
+
+let picture = null; // the pixels of the photo, without changes
+let sky = null;     // the result of findSky()
+let closed = null;  // for each pixel: 1 if you closed the area with a tap
+
+// Find the sky again, then draw. This is necessary for a new picture or a new tolerance.
+async function newSky() {
+  get('skyMessage').textContent = 'The app looks for the sky…';
+  await new Promise((resolve) => setTimeout(resolve, 50)); // let the page show the text
+  try {
+    await loadStars();
+    sky = findSky(picture, Number(get('tolerance').value));
+    drawResult();
+  } catch (error) {
+    get('skyMessage').textContent = 'The night sky did not work: ' + error.message;
+  }
+}
+
+// Draw the photo with the night sky, or the photo alone.
+function drawResult() {
+  if (!sky) return;
+  const pen = get('photo').getContext('2d');
+  if (!get('showNight').checked) {
+    pen.putImageData(picture, 0, 0);
+    return;
+  }
+  const night = drawNight(picture.width, picture.height, photoData, settings());
+  pen.putImageData(putNightInSky(picture, sky, closed, night), 0, 0);
+  get('skyMessage').textContent = skyText();
+}
+
+// The values of the sliders. "turn" and "lift" correct the direction of the
+// camera, so the stars move the opposite way in the picture.
+function settings() {
+  return {
+    turn: Number(get('turn').value),
+    lift: Number(get('lift').value),
+    cameraAngle: Number(get('cameraAngle').value),
+    limit: Number(get('limit').value),
+    names: get('names').checked,
+  };
+}
+
+function skyText() {
+  if (photoData.latitude === null) return 'No stars: the phone gave no location before the picture.';
+  if (photoData.alpha === null) return 'No stars: this device gives no direction.';
+  return 'Tap an area of sky in the picture to close it. Tap it again to open it.';
+}
+
+// Show the value of each slider next to its name.
+function showSliderValues() {
+  for (const id of ['tolerance', 'turn', 'lift', 'cameraAngle', 'limit']) {
+    get(id + 'Value').textContent = get(id).value;
+  }
+}
+
+// "oninput" runs while you move a slider. "onchange" runs when you release it.
+for (const id of ['tolerance', 'turn', 'lift', 'cameraAngle', 'limit']) {
+  get(id).oninput = showSliderValues;
+  get(id).onchange = id === 'tolerance' ? newSky : drawResult;
+}
+get('showNight').onchange = drawResult;
+get('names').onchange = drawResult;
+showSliderValues();
+
+// Tap on the picture: open or close one area.
+get('photo').onclick = function (event) {
+  if (!sky || !get('showNight').checked) return;
+  // The picture on the page is smaller than its real size in pixels.
+  const scale = picture.width / get('photo').clientWidth;
+  const x = Math.min(picture.width - 1, Math.floor(event.offsetX * scale));
+  const y = Math.min(picture.height - 1, Math.floor(event.offsetY * scale));
+  if (changeArea(sky, closed, x, y)) drawResult();
+};
+
+
+// ---------- 6. Save ----------
 
 get('savePhoto').onclick = function () {
   // 0.92 is the JPEG quality, from 0 to 1.
@@ -161,8 +249,15 @@ get('savePhoto').onclick = function () {
 
 get('saveData').onclick = function () {
   // Two lines: the names and the values. An empty value becomes NA for R.
-  const names = Object.keys(photoData).join(',');
-  const values = Object.values(photoData).map((value) => value ?? 'NA').join(',');
+  // The corrections are in the file too, so that you can calculate the stars again.
+  const all = {
+    ...photoData,
+    turn_correction: settings().turn,
+    tilt_correction: settings().lift,
+    camera_angle: settings().cameraAngle,
+  };
+  const names = Object.keys(all).join(',');
+  const values = Object.values(all).map((value) => value ?? 'NA').join(',');
   download(new Blob([names + '\n' + values + '\n'], { type: 'text/csv' }), fileName('.csv'));
 };
 
